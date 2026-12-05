@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 type Department = "Women" | "Men" | "Kids";
 type Product = { id: string; name: string; group: Department; detail: string; price: number; image: string; badge?: string; sizes?: string[]; colors?: string[] };
@@ -64,6 +64,40 @@ const products: Product[] = [
   { id: "k-set", name: "Playground Tee & Shorts Set", group: "Kids", detail: "Matching two-piece · Cotton", price: 899, image: photo("photo-1503919005314-30d93d07d823"), sizes: ["2–3Y", "4–5Y", "6–7Y", "8–9Y", "10–11Y", "12–13Y"] },
 ];
 
+const announcementMessages = [
+  "SONI CLOTHES · FROSTORA COLLECTION",
+  "EXPLORE MEN · WOMEN · KIDS",
+  "STREET ENERGY · PREMIUM EDIT",
+];
+const heroSlides = [
+  {
+    eyebrow: "THE FROSTORA BLACK SERIES", firstLine: "Own the", secondLine: "night.",
+    body: "Meet the SONI NOIR 01 bomber: a black-on-black statement layer for your after-dark streetwear edit.",
+    cta: "SHOP THE JACKET", action: "add", productId: "m-jacket", collection: "All",
+    noteLeft: "SONI NOIR / 01", noteRight: "BLACK ON BLACK", artLabel: "SONI CLOTHES / 01",
+    artTag: "FROSTORA EDITORIAL", artTitle: "NOIR", artSubtitle: "AFTER DARK",
+    artFooter: "THE BLACK BOMBER", artDetail: "SAMPLE PRICE · ₹3,599", image: photo("photo-1551028719-00167b16eac5"),
+  },
+  {
+    eyebrow: "THE FROSTORA STREET EDIT", firstLine: "Move in", secondLine: "your own.",
+    body: "Easy layers and everyday pieces with room to make the look yours.",
+    cta: "EXPLORE STREET", action: "street", productId: "", collection: "STREET",
+    noteLeft: "FROSTORA / STREET", noteRight: "MADE TO MOVE", artLabel: "SONI CLOTHES / 02",
+    artTag: "THE STREET EDIT", artTitle: "STREET", artSubtitle: "EVERY DAY",
+    artFooter: "LAYER YOUR WAY", artDetail: "MEN · WOMEN · KIDS", image: photo("photo-1523398002811-999ca8dec234"),
+  },
+  {
+    eyebrow: "FROSTORA FOR EVERY GENERATION", firstLine: "Everyday", secondLine: "your way.",
+    body: "Find an easy favourite for every day, every plan and every generation.",
+    cta: "SHOP ALL STYLES", action: "all", productId: "", collection: "All",
+    noteLeft: "SONI CLOTHES", noteRight: "ALL THE GOOD DAYS", artLabel: "SONI CLOTHES / 03",
+    artTag: "THE FROSTORA COLLECTION", artTitle: "YOUR", artSubtitle: "OWN STYLE",
+    artFooter: "ONE STORE · EVERY STYLE", artDetail: "STREET & PREMIUM", image: photo("photo-1483985988355-763728e1935b"),
+  },
+];
+const newArrivalProducts = products.filter((product) => product.badge === "NEW" || product.badge === "JUST IN");
+const bestSellerProducts = products.filter((product) => product.badge === "BESTSELLER");
+
 const groups = ["All", "Men", "Women", "Kids"] as const;
 const collections = ["All", "STREET", "PREMIUM"] as const;
 const money = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
@@ -112,12 +146,42 @@ function ProductCard({ product, onAdd, onWishlist, wishlisted, onSizeGuide }: { 
   );
 }
 
+function ProductRail({ id, eyebrow, title, items, wishlist, onAdd, onWishlist, onSizeGuide, onViewAll }: { id: string; eyebrow: string; title: string; items: Product[]; wishlist: string[]; onAdd: (product: Product, size: string, color: string) => void; onWishlist: (id: string) => void; onSizeGuide: (group: Department) => void; onViewAll: () => void }) {
+  const railRef = useRef<HTMLDivElement>(null);
+  if (!items.length) return null;
+  return (
+    <section id={id} className="featured-rail-section">
+      <div className="section-heading"><div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div><div className="rail-actions"><button onClick={() => railRef.current?.scrollBy({ left: -360, behavior: "smooth" })} aria-label={`Scroll ${title} backward`}>←</button><button onClick={() => railRef.current?.scrollBy({ left: 360, behavior: "smooth" })} aria-label={`Scroll ${title} forward`}>→</button><a href="#shop" className="rail-view-all" onClick={onViewAll}>VIEW ALL <span>↗</span></a></div></div>
+      <div ref={railRef} className="featured-rail" tabIndex={0} aria-label={title}>{items.map((product) => <ProductCard key={`${id}-${product.id}`} product={product} onAdd={onAdd} onWishlist={onWishlist} wishlisted={wishlist.includes(product.id)} onSizeGuide={onSizeGuide} />)}</div>
+    </section>
+  );
+}
+
+type NavigationIconName = "home" | "shop" | "account" | "wishlist" | "cart" | "search" | "menu";
+
+function NavigationIcon({ name }: { name: NavigationIconName }) {
+  const paths = {
+    home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v12h14V9" /><path d="M9 21v-7h6v7" /></>,
+    shop: <><path d="M3 9h18l-1.7-6H4.7L3 9Z" /><path d="M5 9v12h14V9" /><path d="M9 21v-7h6v7" /></>,
+    account: <><circle cx="12" cy="8" r="3.2" /><path d="M5 21v-1.2a7 7 0 0 1 14 0V21Z" /></>,
+    wishlist: <path d="M20.8 8.8c0 5.4-8.8 10.2-8.8 10.2S3.2 14.2 3.2 8.8A4.2 4.2 0 0 1 12 6.5a4.2 4.2 0 0 1 8.8 2.3Z" />,
+    cart: <><path d="M5 8h14l-1 13H6L5 8Z" /><path d="M9 8a3 3 0 0 1 6 0" /></>,
+    search: <><circle cx="10.8" cy="10.8" r="6.2" /><path d="m16 16 4.5 4.5" /></>,
+    menu: <><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></>,
+  };
+
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+}
+
 export default function Home() {
   const [activeGroup, setActiveGroup] = useState<(typeof groups)[number]>("All");
   const [activeCollection, setActiveCollection] = useState<(typeof collections)[number]>("All");
   const [search, setSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [bagOpen, setBagOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [orderPreview, setOrderPreview] = useState(false);
@@ -126,13 +190,136 @@ export default function Home() {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [sizeGuide, setSizeGuide] = useState<Department | null>(null);
-  useEffect(() => { try { setWishlist(JSON.parse(localStorage.getItem("soni-clothes-wishlist") || "[]")); } catch { setWishlist([]); } }, []);
-  useEffect(() => { localStorage.setItem("soni-clothes-wishlist", JSON.stringify(wishlist)); }, [wishlist]);
+  const [cartReady, setCartReady] = useState(false);
+  const [wishlistReady, setWishlistReady] = useState(false);
+  const [announcementIndex, setAnnouncementIndex] = useState(0);
+  const [heroSlide, setHeroSlide] = useState(0);
+  const currentHeroSlide = heroSlides[heroSlide] ?? heroSlides[0];
+  useEffect(() => {
+    const interval = window.setInterval(() => setAnnouncementIndex((index) => (index + 1) % announcementMessages.length), 6500);
+    return () => window.clearInterval(interval);
+  }, []);
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("soni-clothes-cart") || "[]");
+      if (Array.isArray(stored)) {
+        const restored = stored.flatMap((entry): CartItem[] => {
+          if (!entry || typeof entry !== "object") return [];
+          const value = entry as Record<string, unknown>;
+          const product = products.find((item) => item.id === value.productId);
+          const size = value.size;
+          const color = value.color;
+          const quantity = value.quantity;
+          if (!product || typeof size !== "string" || typeof color !== "string" || typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) return [];
+          return [{ product, size, color, quantity }];
+        });
+        setCart(restored);
+      }
+    } catch {
+      setCart([]);
+    }
+    setCartReady(true);
+  }, []);
+  useEffect(() => {
+    if (!cartReady) return;
+    localStorage.setItem("soni-clothes-cart", JSON.stringify(cart.map(({ product, ...item }) => ({ productId: product.id, ...item }))));
+  }, [cart, cartReady]);
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("soni-clothes-wishlist") || "[]");
+      if (Array.isArray(stored)) setWishlist(stored.filter((id): id is string => typeof id === "string" && products.some((product) => product.id === id)));
+    } catch {
+      setWishlist([]);
+    }
+    setWishlistReady(true);
+  }, []);
+  useEffect(() => {
+    if (wishlistReady) localStorage.setItem("soni-clothes-wishlist", JSON.stringify(wishlist));
+  }, [wishlist, wishlistReady]);
   const visibleProducts = useMemo(() => products.filter((product) => (activeGroup === "All" || product.group === activeGroup) && (activeCollection === "All" || productCollection(product) === activeCollection) && (!wishlistOnly || wishlist.includes(product.id)) && `${product.name} ${product.group} ${product.detail} ${productCollection(product)}`.toLowerCase().includes(search.toLowerCase())), [activeGroup, activeCollection, search, wishlistOnly, wishlist]);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + sellingPrice(item.product) * item.quantity, 0);
 
   function toggleWishlist(id: string) { setWishlist((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id]); }
+
+  function resetShopFilters() {
+    setActiveGroup("All");
+    setActiveCollection("All");
+    setWishlistOnly(false);
+    setSearch("");
+    setMenuOpen(false);
+  }
+
+  function showCollection(group: (typeof groups)[number], collection: (typeof collections)[number] = "All") {
+    setActiveGroup(group);
+    setActiveCollection(collection);
+    setWishlistOnly(false);
+    setSearch("");
+    setMenuOpen(false);
+  }
+
+  function openWishlist() {
+    setActiveGroup("All");
+    setActiveCollection("All");
+    setWishlistOnly(true);
+    setSearch("");
+    setBagOpen(false);
+    setCheckoutOpen(false);
+    setAccountOpen(false);
+    setMenuOpen(false);
+    document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function openSearch() {
+    setMenuOpen(false);
+    setAccountOpen(false);
+    setBagOpen(false);
+    setCheckoutOpen(false);
+    setActiveGroup("All");
+    setActiveCollection("All");
+    setWishlistOnly(false);
+    setSearch("");
+    document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
+    window.setTimeout(() => searchInputRef.current?.focus(), 350);
+  }
+
+  function openMenu() {
+    setBagOpen(false);
+    setCheckoutOpen(false);
+    setAccountOpen(false);
+    setMenuOpen(true);
+  }
+
+  function openBag() {
+    setBagOpen(true);
+    setCheckoutOpen(false);
+    setAccountOpen(false);
+    setMenuOpen(false);
+  }
+
+  function openAccount() {
+    setBagOpen(false);
+    setCheckoutOpen(false);
+    setAccountOpen(true);
+    setMenuOpen(false);
+  }
+
+  function moveHeroSlide(direction: number) {
+    setHeroSlide((current) => (current + direction + heroSlides.length) % heroSlides.length);
+  }
+
+  function handleHeroAction() {
+    if (currentHeroSlide.action === "add") {
+      const product = products.find((item) => item.id === currentHeroSlide.productId);
+      if (product) addToBag(product, "M", "Black");
+      return;
+    }
+    setActiveGroup("All");
+    setActiveCollection(currentHeroSlide.action === "street" ? "STREET" : "All");
+    setWishlistOnly(false);
+    setSearch("");
+    document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
+  }
 
   function addToBag(product: Product, size: string, color: string) {
     setCart((items) => {
@@ -167,18 +354,40 @@ export default function Home() {
 
   return (
     <main id="top">
-      <div className="announcement">SONI CLOTHES <span>· FROSTORA COLLECTION</span> · SAMPLE PRICES INCLUDE ₹300 STORE MARGIN</div>
+      <div className="announcement" aria-live="off"><button type="button" aria-label="Previous announcement" onClick={() => setAnnouncementIndex((index) => (index - 1 + announcementMessages.length) % announcementMessages.length)}>‹</button><span>{announcementMessages[announcementIndex]}</span><button type="button" aria-label="Next announcement" onClick={() => setAnnouncementIndex((index) => (index + 1) % announcementMessages.length)}>›</button></div>
       <header className="site-header">
         <a className="wordmark" href="#top" aria-label="Soni Clothes home">SONI CLOTHES<span> / FROSTORA</span></a>
-        <nav className="main-nav" aria-label="Shop categories"><a href="#shop" onClick={() => { setActiveGroup("Men"); setActiveCollection("All"); }}>MEN</a><a href="#shop" onClick={() => { setActiveGroup("Women"); setActiveCollection("All"); }}>WOMEN</a><a href="#shop" onClick={() => { setActiveGroup("Kids"); setActiveCollection("All"); }}>KIDS</a><a href="#shop" onClick={() => { setActiveGroup("All"); setActiveCollection("STREET"); }}>STREET</a><a href="#shop" onClick={() => { setActiveGroup("All"); setActiveCollection("PREMIUM"); }}>PREMIUM</a></nav>
-        <button className="bag-link" onClick={() => { setBagOpen(true); setCheckoutOpen(false); }}>BAG <span>({cartCount.toString().padStart(2, "0")})</span></button>
+        <button className="menu-toggle" onClick={openMenu} aria-label="Open collections menu" aria-haspopup="dialog"><NavigationIcon name="menu" /><span>MENU</span></button>
+        <button className="mobile-search-toggle" onClick={openSearch} aria-label="Search products"><NavigationIcon name="search" /></button>
+        <nav className="main-nav" aria-label="Main navigation">
+          <a href="#top">HOME</a>
+          <a href="#shop" onClick={resetShopFilters}>SHOP</a>
+          <a href="#shop" onClick={() => showCollection("Men")}>MEN</a>
+          <a href="#shop" onClick={() => showCollection("Women")}>WOMEN</a>
+          <a href="#shop" onClick={() => showCollection("Kids")}>KIDS</a>
+        </nav>
+        <div className="header-actions" aria-label="Your shopping tools">
+          <button className="header-action" onClick={openSearch} aria-label="Search products"><NavigationIcon name="search" /><span>SEARCH</span></button>
+          <button className="header-action" onClick={openAccount} aria-label="Open account panel" aria-haspopup="dialog"><NavigationIcon name="account" /><span>ACCOUNT</span></button>
+          <button className="header-action" onClick={openWishlist} aria-label={`Open wishlist, ${wishlist.length} saved items`}><NavigationIcon name="wishlist" /><span>WISHLIST</span>{wishlist.length > 0 && <b className="header-count">{wishlist.length}</b>}</button>
+          <button className="header-action" onClick={openBag} aria-label={`Open cart, ${cartCount} items`} aria-haspopup="dialog"><NavigationIcon name="cart" /><span>CART</span>{cartCount > 0 && <b className="header-count">{cartCount}</b>}</button>
+        </div>
       </header>
+      <nav className="mobile-dock" aria-label="Quick navigation">
+        <a href="#top"><NavigationIcon name="home" /><span>Home</span></a>
+        <a href="#shop" onClick={resetShopFilters}><NavigationIcon name="shop" /><span>Shop</span></a>
+        <button onClick={openWishlist} aria-label={`Wishlist, ${wishlist.length} saved items`}><NavigationIcon name="wishlist" /><span>Wishlist</span>{wishlist.length > 0 && <b className="dock-count">{wishlist.length}</b>}</button>
+        <button onClick={openAccount} aria-label="Open account panel"><NavigationIcon name="account" /><span>Account</span></button>
+        <button onClick={openBag} aria-label={`Cart, ${cartCount} items`}><NavigationIcon name="cart" /><span>Cart</span>{cartCount > 0 && <b className="dock-count">{cartCount}</b>}</button>
+      </nav>
 
-      <section className="hero hero-noir">
-        <div className="hero-copy"><p className="eyebrow"><span className="live-dot" /> THE FROSTORA BLACK SERIES</p><h1>Own the<br /><em>night.</em></h1><p className="hero-text">Meet the SONI NOIR 01 bomber: a black-on-black statement layer for your after-dark streetwear edit.</p><div className="hero-actions"><button className="button-dark" onClick={() => addToBag(products.find((product) => product.id === "m-jacket")!, "M", "Black")}>SHOP THE JACKET <span>↗</span></button><a className="text-link" href="#shop" onClick={() => { setActiveGroup("All"); setActiveCollection("STREET"); }}>EXPLORE STREET <span>→</span></a></div><div className="hero-note"><span>SONI NOIR / 01</span><span>BLACK ON BLACK</span></div></div>
-        <div className="hero-art hero-jacket-art" role="img" aria-label="Editorial sample photo of a person wearing a black bomber jacket for the SONI NOIR 01 collection"><div className="hero-art-top"><span>SONI CLOTHES / 01</span><span>EDITORIAL SAMPLE PHOTO</span></div><span className="jacket-print">SONI<br /><i>NOIR</i></span><div className="hero-art-title">NOIR<br /><i>AFTER DARK</i></div><div className="hero-art-bottom"><span>THE BLACK BOMBER<br />SAMPLE PRICE · ₹3,599</span><span className="round-arrow">↗</span></div><span className="hero-art-stamp">N<br /><small>01</small></span></div>
-        <span className="vertical-note">SONI NOIR · 01</span>
+      <section className="hero hero-noir" aria-roledescription="carousel" aria-label="Frostora featured collections">
+        <div className="hero-copy"><p className="eyebrow"><span className="live-dot" /> {currentHeroSlide.eyebrow}</p><h1>{currentHeroSlide.firstLine}<br /><em>{currentHeroSlide.secondLine}</em></h1><p className="hero-text">{currentHeroSlide.body}</p><div className="hero-actions"><button className="button-dark" onClick={handleHeroAction}>{currentHeroSlide.cta} <span>↗</span></button><a className="text-link" href="#shop" onClick={resetShopFilters}>SHOP ALL <span>→</span></a></div><div className="hero-note"><span>{currentHeroSlide.noteLeft}</span><span>{currentHeroSlide.noteRight}</span></div><div className="hero-carousel-controls"><button onClick={() => moveHeroSlide(-1)} aria-label="Previous featured slide">←</button><div>{heroSlides.map((slide, index) => <button key={slide.artLabel} className={heroSlide === index ? "active" : ""} onClick={() => setHeroSlide(index)} aria-label={`Show featured slide ${index + 1}`} aria-current={heroSlide === index ? "true" : undefined} />)}</div><span>0{heroSlide + 1} / 0{heroSlides.length}</span><button onClick={() => moveHeroSlide(1)} aria-label="Next featured slide">→</button></div></div>
+        <div className="hero-art hero-jacket-art" role="img" aria-label={`${currentHeroSlide.artTitle} ${currentHeroSlide.artSubtitle} editorial image`} style={{ "--hero-image": `url("${currentHeroSlide.image}")` } as CSSProperties}><div className="hero-art-top"><span>{currentHeroSlide.artLabel}</span><span>{currentHeroSlide.artTag}</span></div>{heroSlide === 0 && <span className="jacket-print">SONI<br /><i>NOIR</i></span>}<div className="hero-art-title">{currentHeroSlide.artTitle}<br /><i>{currentHeroSlide.artSubtitle}</i></div><div className="hero-art-bottom"><span>{currentHeroSlide.artFooter}<br />{currentHeroSlide.artDetail}</span><span className="round-arrow">↗</span></div><span className="hero-art-stamp">F<br /><small>0{heroSlide + 1}</small></span></div>
+        <span className="vertical-note">FROSTORA · 0{heroSlide + 1}</span>
       </section>
+
+      <ProductRail id="new-arrivals" eyebrow="JUST LANDED IN THE EDIT" title="New arrivals." items={newArrivalProducts} wishlist={wishlist} onAdd={addToBag} onWishlist={toggleWishlist} onSizeGuide={setSizeGuide} onViewAll={resetShopFilters} />
 
       <section className="department-chooser" aria-label="Shop by department">
         <div className="chooser-heading"><div><p className="eyebrow">FROSTORA · MADE FOR EVERY GENERATION</p><h2>One store. <em>Every style.</em></h2><p className="chooser-intro">Everyday fits, standout layers and little favourites for the whole family.</p></div><a className="chooser-shop-link" href="#shop" onClick={() => { setActiveGroup("All"); setActiveCollection("All"); setSearch(""); }}>SHOP ALL {products.length} STYLES <span>↘</span></a></div>
@@ -186,14 +395,16 @@ export default function Home() {
           { name: "Men", image: photo("photo-1515886657613-9f3515b0c78f"), note: "THE EVERYDAY EDIT" },
           { name: "Women", image: photo("photo-1539109136881-3be0616acf4b"), note: "DRESS YOUR WAY" },
           { name: "Kids", image: photo("photo-1503919005314-30d93d07d823"), note: "LITTLE BIG ENERGY" },
-        ] as const).map((department, index) => <a className={`department-card department-${department.name.toLowerCase()}`} href="#shop" key={department.name} onClick={() => { setActiveGroup(department.name); setActiveCollection("All"); setSearch(""); }}><img src={department.image} alt={`${department.name} clothing`} loading={index === 0 ? "eager" : "lazy"} /><span className="department-shade" /><span className="department-card-copy"><small>0{index + 1} / {products.filter((product) => product.group === department.name).length} STYLES</small><strong>{department.name}</strong><span>{department.note} <b>↗</b></span></span></a>)}</div>
+        ] as const).map((department, index) => <a className={`department-card department-${department.name.toLowerCase()}`} href="#shop" key={department.name} onClick={() => showCollection(department.name)}><img src={department.image} alt={`${department.name} clothing`} loading={index === 0 ? "eager" : "lazy"} /><span className="department-shade" /><span className="department-card-copy"><small>0{index + 1} / {products.filter((product) => product.group === department.name).length} STYLES</small><strong>{department.name}</strong><span>{department.note} <b>↗</b></span></span></a>)}</div>
       </section>
+
+      <ProductRail id="best-sellers" eyebrow="FROSTORA FAVOURITES" title="Best sellers." items={bestSellerProducts} wishlist={wishlist} onAdd={addToBag} onWishlist={toggleWishlist} onSizeGuide={setSizeGuide} onViewAll={resetShopFilters} />
 
       <div className="ticker"><div>YOUR STYLE, YOUR WAY <span>✳</span> STREET ENERGY <span>✳</span> PREMIUM FOREVER PIECES <span>✳</span> LITTLE BIG ENERGY <span>✳</span> YOUR STYLE, YOUR WAY <span>✳</span></div></div>
 
       <section id="shop" className="collection-section store-section">
         <div className="section-heading"><div><p className="eyebrow">THE FROSTORA STORE</p><h2>Find your fit.</h2></div><p className="section-description">18 Men · 18 Women · 18 Kids. Shop STREET energy or the considered PREMIUM edit.</p></div>
-        <div className="store-controls"><div className="department-tabs" aria-label="Filter by department">{groups.map((group) => <button key={group} className={activeGroup === group ? "active" : ""} onClick={() => { setActiveGroup(group); setWishlistOnly(false); }}>{group === "All" ? `ALL (${products.length})` : `${group.toUpperCase()} (${products.filter((product) => product.group === group).length})`}</button>)}</div><div className="collection-tabs" aria-label="Filter by collection">{collections.map((collection) => <button key={collection} className={!wishlistOnly && activeCollection === collection ? "active" : ""} onClick={() => { setActiveCollection(collection); setWishlistOnly(false); }}>{collection}</button>)}<button className={wishlistOnly ? "active" : ""} onClick={() => setWishlistOnly((value) => !value)}>♡ SAVED ({wishlist.length})</button></div><label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search the store" aria-label="Search products" /></label></div>
+        <div className="store-controls"><div className="department-tabs" aria-label="Filter by department">{groups.map((group) => <button key={group} className={activeGroup === group ? "active" : ""} onClick={() => { setActiveGroup(group); setWishlistOnly(false); }}>{group === "All" ? `ALL (${products.length})` : `${group.toUpperCase()} (${products.filter((product) => product.group === group).length})`}</button>)}</div><div className="collection-tabs" aria-label="Filter by collection">{collections.map((collection) => <button key={collection} className={!wishlistOnly && activeCollection === collection ? "active" : ""} onClick={() => { setActiveCollection(collection); setWishlistOnly(false); }}>{collection}</button>)}<button className={wishlistOnly ? "active" : ""} onClick={() => setWishlistOnly((value) => !value)}>♡ SAVED ({wishlist.length})</button></div><label className="search-box"><span>⌕</span><input ref={searchInputRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search the store" aria-label="Search products" /></label></div>
         <div className="catalog-caption"><span>{visibleProducts.length} STYLES TO EXPLORE</span><span>{activeGroup === "All" ? "18 MEN · 18 WOMEN · 18 KIDS" : `${activeGroup.toUpperCase()} EDIT`} · SAMPLE INR PRICES + ₹300</span></div>
         {visibleProducts.length ? <div className="product-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} onAdd={addToBag} onWishlist={toggleWishlist} wishlisted={wishlist.includes(product.id)} onSizeGuide={setSizeGuide} />)}</div> : <p className="empty-results">{wishlistOnly ? "No saved pieces yet. Tap ♡ on a product to keep it here." : "No pieces match that search yet. Try another name or category."}</p>}
       </section>
@@ -206,19 +417,22 @@ export default function Home() {
 
       <section className="trust-section" id="help"><div className="help-section-heading"><p className="eyebrow">HERE WHEN YOU NEED US</p><h2>Good to know.</h2><p>Clear info helps everyone shop with confidence.</p></div><div className="trust-grid"><article><span>01 / DELIVERY</span><h3>Delivery updates</h3><p>Order tracking will be available after a delivery partner is connected. Estimated dates shown before launch are examples only.</p></article><article><span>02 / RETURNS</span><h3>Returns & exchanges</h3><p>Please check each seller’s confirmed return window and item conditions before ordering. Final policy details are still to be set.</p></article><article><span>03 / PAYMENT</span><h3>Secure checkout</h3><p>Online payment is not active yet. A payment provider needs to be connected before real orders can be placed.</p></article><article><span>04 / CONTACT</span><h3>Need help?</h3><p>For now, use the site preview to explore styles. Store support details will be added before the shop opens.</p></article></div></section>
 
-      <section className="faq-section"><div className="help-section-heading"><p className="eyebrow">QUICK ANSWERS</p><h2>FAQs.</h2></div><div className="faq-list"><details><summary>How do I choose my size?</summary><p>Open the Size & Fit Guide on a product card and compare the measurements with a similar garment you already own. Product sizes here are sample information.</p></details><details><summary>Are the customer reviews live?</summary><p>There are no verified customer reviews yet. Reviews can be added after real orders and customer feedback.</p></details><details><summary>Can I track an order or request a return?</summary><p>Not yet. Tracking, returns and exchanges need the store and delivery partner to be connected, with the final policies confirmed.</p></details><details><summary>Is checkout accepting real payments?</summary><p>No. Checkout is a preview until an authorized payment provider is configured by a parent or guardian.</p></details></div></section>
+      <section id="faqs" className="faq-section"><div className="help-section-heading"><p className="eyebrow">QUICK ANSWERS</p><h2>FAQs.</h2></div><div className="faq-list"><details><summary>How do I choose my size?</summary><p>Open the Size & Fit Guide on a product card and compare the measurements with a similar garment you already own. Product sizes here are sample information.</p></details><details><summary>Are the customer reviews live?</summary><p>There are no verified customer reviews yet. Reviews can be added after real orders and customer feedback.</p></details><details><summary>Can I track an order or request a return?</summary><p>Not yet. Tracking, returns and exchanges need the store and delivery partner to be connected, with the final policies confirmed.</p></details><details><summary>Is checkout accepting real payments?</summary><p>No. Checkout is a preview until an authorized payment provider is configured by a parent or guardian.</p></details></div></section>
 
       <section className="manifesto"><div className="manifesto-mark">F<span>.</span></div><p>Style your own way.<br /><em>Every single day.</em></p><a href="#about">A LITTLE ABOUT US <span>↗</span></a></section>
       <section className="editorial-banner"><div><p className="eyebrow">GOOD CLOTHES. GOOD MOOD.</p><h2>Made for<br /><em>your moments.</em></h2><a href="#shop" className="button-light">EXPLORE THE STORE <span>↗</span></a></div><div className="editorial-aside"><span>FROM EVERYDAY TO OCCASION</span><p>01 / PICK A FIT<br />02 / MAKE IT YOURS<br />03 / WEAR IT OUT</p></div></section>
       <section id="about" className="about-strip"><span>HELLO, FROM FROSTORA</span><p>A little bit of everything, for a lot of different days. Find the pieces that feel like you. <strong>Founded by Anuj Soni.</strong></p><a href="#top">BACK TO TOP ↑</a></section>
+      <nav className="footer-accordions" aria-label="More store information"><details><summary>INFORMATION</summary><div><a href="#about">About Soni Clothes</a><a href="#help">Store information</a></div></details><details><summary>QUICK LINKS</summary><div><a href="#top">Home</a><a href="#shop" onClick={resetShopFilters}>Shop all styles</a><a href="#new-arrivals">New arrivals</a><a href="#best-sellers">Best sellers</a></div></details><details><summary>HELP & POLICIES</summary><div><a href="#help">Delivery, returns & payment status</a><a href="#faqs">FAQs</a></div></details></nav>
       <footer className="site-footer"><a className="wordmark" href="#top">FROSTORA<span>®</span></a><span>FOUNDER: ANUJ SONI</span><span>© 2026 FROSTORA</span></footer>
 
       {sizeGuide && <div className="guide-backdrop" onClick={() => setSizeGuide(null)}><section className="guide-modal" role="dialog" aria-modal="true" aria-labelledby="size-guide-title" onClick={(event) => event.stopPropagation()}><button className="close-drawer guide-close" aria-label="Close size guide" onClick={() => setSizeGuide(null)}>×</button><p className="eyebrow">A BETTER FIT STARTS HERE</p><h2 id="size-guide-title">{sizeGuide} size guide</h2><p>Sample guide only. Always compare with the supplier’s confirmed measurements before buying.</p>{sizeGuide === "Kids" ? <div className="guide-table"><b>Age</b><b>Height (cm)</b><b>Chest (cm)</b>{[["2–3Y","92–98","52–54"],["4–5Y","104–110","56–58"],["6–7Y","116–122","60–64"],["8–9Y","128–134","66–70"],["10–11Y","140–146","72–76"],["12–13Y","152–158","78–82"]].map((row) => row.map((cell, i) => <span key={`${row[0]}-${i}`}>{cell}</span>))}</div> : <div className="guide-table"><b>Size</b><b>Chest (in)</b><b>Waist (in)</b>{(sizeGuide === "Women" ? [["XS","30–32","24–26"],["S","32–34","26–28"],["M","34–36","28–30"],["L","36–39","30–33"],["XL","39–42","33–36"],["XXL","42–45","36–39"]] : [["S","35–37","29–31"],["M","38–40","32–34"],["L","41–43","35–37"],["XL","44–46","38–40"],["XXL","47–49","41–43"],["3XL","50–52","44–46"]]).map((row) => row.map((cell, i) => <span key={`${row[0]}-${i}`}>{cell}</span>))}</div>}<p className="guide-tip">Measure over light clothing. Keep the tape comfortably close, not tight. For kids, use height and chest together. If between sizes, check the garment’s fit notes.</p></section></div>}
 
-      {(bagOpen || checkoutOpen) && <div className="drawer-backdrop" onClick={() => { setBagOpen(false); setCheckoutOpen(false); }} />}
+      {(bagOpen || checkoutOpen || accountOpen || menuOpen) && <div className="drawer-backdrop" onClick={() => { setBagOpen(false); setCheckoutOpen(false); setAccountOpen(false); setMenuOpen(false); }} />}
+      {menuOpen && <aside className="bag-drawer menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menu-panel-title"><div className="drawer-header"><div><p className="eyebrow">FROSTORA / MENU</p><h2 id="menu-panel-title">Shop your way.</h2></div><button className="close-drawer" onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button></div><p className="menu-intro">Choose a department or collection to start browsing.</p><nav className="menu-links" aria-label="Store menu"><a href="#top" onClick={() => setMenuOpen(false)}>Home <span>↗</span></a><a href="#shop" onClick={resetShopFilters}>Shop all styles <span>↗</span></a><a href="#shop" onClick={() => showCollection("Men")}>Men <span>↗</span></a><a href="#shop" onClick={() => showCollection("Women")}>Women <span>↗</span></a><a href="#shop" onClick={() => showCollection("Kids")}>Kids <span>↗</span></a><a href="#shop" onClick={() => showCollection("All", "STREET")}>Street edit <span>↗</span></a><a href="#shop" onClick={() => showCollection("All", "PREMIUM")}>Premium edit <span>↗</span></a><a href="#about" onClick={() => setMenuOpen(false)}>About Frostora <span>↗</span></a><a href="#faqs" onClick={() => setMenuOpen(false)}>FAQs & help <span>↗</span></a></nav><p className="menu-note">Browse the sample collection, save styles and build a guest shopping bag.</p></aside>}
       {bagOpen && <aside className="bag-drawer" aria-label="Shopping bag"><div className="drawer-header"><div><p className="eyebrow">YOUR PICKS</p><h2>Your bag <span>({cartCount})</span></h2></div><button className="close-drawer" onClick={() => setBagOpen(false)} aria-label="Close bag">×</button></div>
-        {!cart.length ? <div className="bag-empty"><span>✳</span><p>Your bag is waiting for something good.</p><button className="button-dark" onClick={() => setBagOpen(false)}>EXPLORE THE STORE ↗</button></div> : <><div className="bag-items">{cart.map((item) => <article className="bag-item" key={`${item.product.id}-${item.size}-${item.color}`}><div className="bag-thumb">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={item.product.image} alt="" /></div><div className="bag-item-info"><h3>{item.product.name}</h3><p>{item.color} · Size {item.size} · {money(sellingPrice(item.product))}</p><div className="quantity-control"><button onClick={() => changeQuantity(item.product.id, item.size, item.color, -1)} aria-label="Remove one">−</button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.product.id, item.size, item.color, 1)} aria-label="Add one">+</button></div></div><strong>{money(sellingPrice(item.product) * item.quantity)}</strong></article>)}</div><div className="bag-summary"><p><span>Subtotal</span><strong>{money(subtotal)}</strong></p><small>Delivery options and payment will appear at checkout after the store is connected.</small><button className="button-dark" onClick={() => { setBagOpen(false); setCheckoutOpen(true); setOrderPreview(false); }}>CONTINUE TO CHECKOUT <span>↗</span></button></div></>}
+        {!cart.length ? <div className="bag-empty"><span>✳</span><p>Your bag is waiting for something good.</p><button className="button-dark" onClick={() => { setBagOpen(false); resetShopFilters(); document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" }); }}>EXPLORE THE STORE ↗</button></div> : <><div className="bag-items">{cart.map((item) => <article className="bag-item" key={`${item.product.id}-${item.size}-${item.color}`}><div className="bag-thumb">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={item.product.image} alt="" /></div><div className="bag-item-info"><h3>{item.product.name}</h3><p>{item.color} · Size {item.size} · {money(sellingPrice(item.product))}</p><div className="quantity-control"><button onClick={() => changeQuantity(item.product.id, item.size, item.color, -1)} aria-label="Remove one">−</button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.product.id, item.size, item.color, 1)} aria-label="Add one">+</button></div></div><strong>{money(sellingPrice(item.product) * item.quantity)}</strong></article>)}</div><div className="bag-summary"><p><span>Subtotal</span><strong>{money(subtotal)}</strong></p><small>Delivery options and payment will appear at checkout after the store is connected.</small><button className="button-dark" onClick={() => { setBagOpen(false); setCheckoutOpen(true); setOrderPreview(false); }}>CONTINUE TO CHECKOUT <span>↗</span></button></div></>}
       </aside>}
+      {accountOpen && <aside className="bag-drawer account-drawer" role="dialog" aria-modal="true" aria-labelledby="account-panel-title"><div className="drawer-header"><div><p className="eyebrow">SONI CLOTHES MEMBER SPACE</p><h2 id="account-panel-title">Your account</h2></div><button className="close-drawer" onClick={() => setAccountOpen(false)} aria-label="Close account panel">×</button></div><div className="account-intro"><span className="account-mark">SC</span><div><p className="eyebrow">FROSTORA / GUEST</p><h3>Welcome in.</h3></div></div><p className="account-note">Account sign-in and order history are not connected yet. You can still shop as a guest; saved pieces stay on this device.</p><div className="account-shortcuts"><button onClick={openWishlist}><span>Saved pieces</span><b>{wishlist.length.toString().padStart(2, "0")} <i>↗</i></b></button><button onClick={openBag}><span>Shopping bag</span><b>{cartCount.toString().padStart(2, "0")} <i>↗</i></b></button></div><p className="account-ready"><span /> GUEST SHOPPING IS READY</p></aside>}
       {checkoutOpen && <aside className="bag-drawer checkout-drawer" aria-label="Frostora checkout"><div className="drawer-header"><div><p className="eyebrow">FROSTORA CHECKOUT</p><h2>{orderPreview ? "Delivery preview." : "Almost yours."}</h2></div><button className="close-drawer" onClick={() => setCheckoutOpen(false)} aria-label="Close checkout">×</button></div>{orderPreview ? <div className="checkout-success"><span>✓</span><h3>Here’s how delivery updates will look.</h3><p>Sample timeline only. A real order, payment and tracking need connected Shopify and supplier accounts.</p><div className="delivery-timeline"><div className="current"><i>1</i><span><strong>Order placed</strong><small>After Shopify confirms payment</small></span></div><div><i>2</i><span><strong>Preparing your parcel</strong><small>Supplier confirms and packs the item</small></span></div><div><i>3</i><span><strong>On its way</strong><small>Tracking appears after dispatch</small></span></div><div><i>4</i><span><strong>Delivered</strong><small>Updated by the delivery partner</small></span></div></div><button className="button-dark" onClick={() => { setCheckoutOpen(false); setCart([]); }}>BACK TO THE STORE</button></div> : <div className="checkout-content"><p className="preview-notice">Your branded Frostora store is ready for this step. Once connected, Shopify checkout collects the delivery address and payment securely.</p><div className="checkout-lines">{cart.map((item) => <p key={`${item.product.id}-${item.size}-${item.color}`}><span>{item.quantity} × {item.product.name} · {item.color} · {item.size}</span><strong>{money(sellingPrice(item.product) * item.quantity)}</strong></p>)}</div><p className="checkout-total"><span>Estimated total</span><strong>{money(subtotal)}</strong></p>{checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}<button className="button-dark" disabled={!cart.length || checkoutBusy} onClick={startShopifyCheckout}>{checkoutBusy ? "CONNECTING…" : "CONTINUE TO SECURE CHECKOUT"} <span>↗</span></button><p className="checkout-footnote">Shopify connection and product variant IDs are not set up yet.</p><button className="delivery-preview-link" onClick={() => { setCheckoutError(""); setOrderPreview(true); }}>PREVIEW DELIVERY STATUS</button><button className="back-to-bag" onClick={() => { setCheckoutOpen(false); setBagOpen(true); }}>← BACK TO BAG</button></div>}</aside>}
       {notice && <div className="toast" role="status">✓ &nbsp; {notice}</div>}
     </main>
