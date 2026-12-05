@@ -588,3 +588,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 700px) {
   .toast { right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); }
 }
+.sample-image-flag { position: absolute; z-index: 2; right: 10px; bottom: 10px; padding: 6px 8px; background: rgba(17, 18, 15, .86); color: #e4d4b5; font-size: 7px; font-weight: 700; letter-spacing: .9px; }
+.product-stock-note { margin: 9px 0 0; color: #a99c85; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+.variant-pending { color: #9f9b8e; font-size: 9px; font-style: normal; }
+.catalog-data-note { margin: 0 0 22px; padding: 12px 15px; border-left: 2px solid #c9a873; background: #1b1c18; color: #bcb4a7; font-size: 11px; line-height: 1.65; }

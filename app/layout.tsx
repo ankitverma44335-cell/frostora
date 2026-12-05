@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SONI CLOTHES — FROSTORA Street & Premium",
-  description: "Shop 54 demo styles across Men, Women and Kids at Soni Clothes, with FROSTORA Street and Premium collections.",
+  title: "SONI CLOTHES | Clothing for Men, Women & Kids",
+  description: "Explore everyday and occasion clothing for men, women and kids at SONI CLOTHES.",
   verification: {
     google: "uwyROsJeFg-0UbAXiDEgvahFRgd2m7i_fwS0YNpMGwA",
   },
