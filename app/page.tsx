@@ -120,7 +120,7 @@ function previewVariant(product: Product) {
 }
 function productCollection(product: Product) { return premiumIds.has(product.id) ? "PREMIUM" : "STREET"; }
 
-function ProductCard({ product, onAdd, onWishlist, wishlisted, onSizeGuide }: { product: Product; onAdd: (product: Product, size: string, color: string) => void; onWishlist: (id: string) => void; wishlisted: boolean; onSizeGuide: (group: Department) => void }) {
+function ProductCard({ product, onAdd, onWishlist, wishlisted, onSizeGuide, onOpenDetails }: { product: Product; onAdd: (product: Product, size: string, color: string) => void; onWishlist: (id: string) => void; wishlisted: boolean; onSizeGuide: (group: Department) => void; onOpenDetails: (product: Product) => void }) {
   const availableSizes = product.detailsVerified ? product.sizes ?? [] : [];
   const availableColors = colorsFor(product);
   const [size, setSize] = useState(previewVariant(product).size);
@@ -136,7 +136,8 @@ function ProductCard({ product, onAdd, onWishlist, wishlisted, onSizeGuide }: { 
         <button className={`wishlist-button${wishlisted ? " is-saved" : ""}`} aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`} aria-pressed={wishlisted} onClick={() => onWishlist(product.id)}>{wishlisted ? "♥" : "♡"}</button>
         <button className="quick-add" aria-label={`Add ${product.name} to bag`} onClick={() => onAdd(product, size, color)}>+</button>
       </div>
-      <div className="product-meta"><div><h3>{product.name}</h3><p>{product.detailsVerified ? product.detail : "Product details to be confirmed"}</p></div><span className="product-price">{product.priceVerified ? money(sellingPrice(product)) : `SAMPLE · ${money(sellingPrice(product))}`}</span></div>
+      <div className="product-meta"><div><h3><button className="product-title-button" onClick={() => onOpenDetails(product)}>{product.name}</button></h3><p>{product.detailsVerified ? product.detail : "Product details to be confirmed"}</p></div><span className="product-price">{product.priceVerified ? money(sellingPrice(product)) : `SAMPLE · ${money(sellingPrice(product))}`}</span></div>
+      <button className="product-details-link" onClick={() => onOpenDetails(product)}>VIEW PRODUCT DETAILS ↗</button>
       <div className="variant-row"><div className="color-choice"><span>COLOUR · {availableColors.length ? color : "NOT CONFIRMED"}</span><div>{availableColors.length ? availableColors.map((item) => <button key={item.name} className={color === item.name ? "selected" : ""} style={{ "--swatch": item.hex } as CSSProperties} aria-label={`${item.name} colour`} title={item.name} onClick={() => setColor(item.name)} />) : <small className="variant-pending">Details pending</small>}</div></div><label className="size-picker"><span>SIZE</span>{availableSizes.length ? <select value={size} onChange={(event) => setSize(event.target.value)} aria-label={`Choose size for ${product.name}`}>{availableSizes.map((item) => <option key={item}>{item}</option>)}</select> : <small className="variant-pending">Details pending</small>}</label></div>
       <button className="size-guide-link" onClick={() => onSizeGuide(product.group)}>SIZE & FIT GUIDE ↗</button>
       <p className="product-stock-note">{product.stock === undefined ? "STOCK NOT SYNCED" : product.stock > 0 ? `${product.stock} IN STOCK` : "OUT OF STOCK"}</p>
@@ -146,14 +147,45 @@ function ProductCard({ product, onAdd, onWishlist, wishlisted, onSizeGuide }: { 
   );
 }
 
-function ProductRail({ id, eyebrow, title, items, wishlist, onAdd, onWishlist, onSizeGuide, onViewAll }: { id: string; eyebrow: string; title: string; items: Product[]; wishlist: string[]; onAdd: (product: Product, size: string, color: string) => void; onWishlist: (id: string) => void; onSizeGuide: (group: Department) => void; onViewAll: () => void }) {
+function ProductRail({ id, eyebrow, title, items, wishlist, onAdd, onWishlist, onSizeGuide, onOpenDetails, onViewAll }: { id: string; eyebrow: string; title: string; items: Product[]; wishlist: string[]; onAdd: (product: Product, size: string, color: string) => void; onWishlist: (id: string) => void; onSizeGuide: (group: Department) => void; onOpenDetails: (product: Product) => void; onViewAll: () => void }) {
   const railRef = useRef<HTMLDivElement>(null);
   if (!items.length) return null;
   return (
     <section id={id} className="featured-rail-section">
       <div className="section-heading"><div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div><div className="rail-actions"><button onClick={() => railRef.current?.scrollBy({ left: -360, behavior: "smooth" })} aria-label={`Scroll ${title} backward`}>←</button><button onClick={() => railRef.current?.scrollBy({ left: 360, behavior: "smooth" })} aria-label={`Scroll ${title} forward`}>→</button><a href="#shop" className="rail-view-all" onClick={onViewAll}>VIEW ALL <span>↗</span></a></div></div>
-      <div ref={railRef} className="featured-rail" tabIndex={0} aria-label={title}>{items.map((product) => <ProductCard key={`${id}-${product.id}`} product={product} onAdd={onAdd} onWishlist={onWishlist} wishlisted={wishlist.includes(product.id)} onSizeGuide={onSizeGuide} />)}</div>
+      <div ref={railRef} className="featured-rail" tabIndex={0} aria-label={title}>{items.map((product) => <ProductCard key={`${id}-${product.id}`} product={product} onAdd={onAdd} onWishlist={onWishlist} wishlisted={wishlist.includes(product.id)} onSizeGuide={onSizeGuide} onOpenDetails={onOpenDetails} />)}</div>
     </section>
+  );
+}
+
+function ProductDetailsPanel({ product, onClose, onAdd, onSizeGuide }: { product: Product; onClose: () => void; onAdd: (product: Product, size: string, color: string) => void; onSizeGuide: (group: Department) => void }) {
+  const variant = previewVariant(product);
+  return (
+    <div className="guide-backdrop product-detail-backdrop" onClick={onClose}>
+      <section className="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="product-detail-title" onClick={(event) => event.stopPropagation()}>
+        <button className="close-drawer product-detail-close" aria-label="Close product details" onClick={onClose}>×</button>
+        <div className="product-detail-image">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={product.image} alt={product.imageVerified ? product.name : `Sample editorial image for ${product.name}; product photo is not verified`} />
+          {!product.imageVerified && <span className="sample-image-flag">SAMPLE IMAGE</span>}
+        </div>
+        <div className="product-detail-copy">
+          <p className="eyebrow">{product.group.toUpperCase()} / {productCollection(product)}</p>
+          <h2 id="product-detail-title">{product.name}</h2>
+          <p className="product-detail-price">{product.priceVerified ? money(sellingPrice(product)) : `SAMPLE · ${money(sellingPrice(product))}`}</p>
+          <p className="product-detail-description">{product.detailsVerified ? product.detail : "Verified product description is pending from the seller."}</p>
+          <dl className="product-detail-facts">
+            <div><dt>Fabric & care</dt><dd>{product.detailsVerified ? product.detail : "To be confirmed"}</dd></div>
+            <div><dt>Sizes</dt><dd>{product.detailsVerified ? product.sizes?.join(", ") || "One size" : "To be confirmed"}</dd></div>
+            <div><dt>Colours</dt><dd>{product.detailsVerified ? product.colors?.join(", ") || "To be confirmed" : "To be confirmed"}</dd></div>
+            <div><dt>Availability</dt><dd>{product.stock === undefined ? "Stock not synced" : product.stock > 0 ? `${product.stock} available` : "Out of stock"}</dd></div>
+          </dl>
+          <button className="size-guide-link" onClick={() => onSizeGuide(product.group)}>SIZE & FIT GUIDE ↗</button>
+          <button className="button-dark product-detail-add" onClick={() => { onAdd(product, variant.size, variant.color); onClose(); }}>ADD TO SAMPLE BAG <span>↗</span></button>
+          <p className="product-detail-note">Sample listing only. Final product details and ordering are not live yet.</p>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -192,6 +224,7 @@ export default function Home() {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [sizeGuide, setSizeGuide] = useState<Department | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cartReady, setCartReady] = useState(false);
   const [wishlistReady, setWishlistReady] = useState(false);
   const [announcementIndex, setAnnouncementIndex] = useState(0);
@@ -415,7 +448,7 @@ export default function Home() {
         <span className="vertical-note">SONI CLOTHES · 0{heroSlide + 1}</span>
       </section>
 
-      <ProductRail id="new-arrivals" eyebrow="JUST LANDED IN THE EDIT" title="New arrivals." items={newArrivalProducts} wishlist={wishlist} onAdd={addToBag} onWishlist={toggleWishlist} onSizeGuide={setSizeGuide} onViewAll={resetShopFilters} />
+      <ProductRail id="new-arrivals" eyebrow="JUST LANDED IN THE EDIT" title="New arrivals." items={newArrivalProducts} wishlist={wishlist} onAdd={addToBag} onWishlist={toggleWishlist} onSizeGuide={setSizeGuide} onOpenDetails={setSelectedProduct} onViewAll={resetShopFilters} />
 
       <section className="department-chooser" aria-label="Shop by department">
         <div className="chooser-heading"><div><p className="eyebrow">SONI CLOTHES · MADE FOR EVERY GENERATION</p><h2>One store. <em>Every style.</em></h2><p className="chooser-intro">Everyday fits, standout layers and little favourites for the whole family.</p></div><a className="chooser-shop-link" href="#shop" onClick={() => { setActiveGroup("All"); setActiveCollection("All"); setSearch(""); }}>SHOP ALL {products.length} SAMPLE STYLES <span>↘</span></a></div>
@@ -426,7 +459,7 @@ export default function Home() {
         ] as const).map((department, index) => <a className={`department-card department-${department.name.toLowerCase()}`} href="#shop" key={department.name} onClick={() => showCollection(department.name)}><img src={department.image} alt={`${department.name} clothing`} loading={index === 0 ? "eager" : "lazy"} /><span className="department-shade" /><span className="department-card-copy"><small>0{index + 1} / {products.filter((product) => product.group === department.name).length} STYLES</small><strong>{department.name}</strong><span>{department.note} <b>↗</b></span></span></a>)}</div>
       </section>
 
-      <ProductRail id="featured-styles" eyebrow="SONI CLOTHES EDIT" title="Featured styles." items={featuredProducts} wishlist={wishlist} onAdd={addToBag} onWishlist={toggleWishlist} onSizeGuide={setSizeGuide} onViewAll={resetShopFilters} />
+      <ProductRail id="featured-styles" eyebrow="SONI CLOTHES EDIT" title="Featured styles." items={featuredProducts} wishlist={wishlist} onAdd={addToBag} onWishlist={toggleWishlist} onSizeGuide={setSizeGuide} onOpenDetails={setSelectedProduct} onViewAll={resetShopFilters} />
 
       <div className="ticker"><div>YOUR STYLE, YOUR WAY <span>✳</span> STREET ENERGY <span>✳</span> PREMIUM FOREVER PIECES <span>✳</span> LITTLE BIG ENERGY <span>✳</span> YOUR STYLE, YOUR WAY <span>✳</span></div></div>
 
@@ -435,7 +468,7 @@ export default function Home() {
         <p className="catalog-data-note" role="note">Catalog preview: product names, photos, prices and descriptions are examples. Real fabric, size, colour and stock details will appear after the seller catalog is added.</p>
         <div className="store-controls"><div className="department-tabs" aria-label="Filter by department">{groups.map((group) => <button key={group} className={activeGroup === group ? "active" : ""} onClick={() => { setActiveGroup(group); setWishlistOnly(false); }}>{group === "All" ? `ALL (${products.length})` : `${group.toUpperCase()} (${products.filter((product) => product.group === group).length})`}</button>)}</div><div className="collection-tabs" aria-label="Filter by collection">{collections.map((collection) => <button key={collection} className={!wishlistOnly && activeCollection === collection ? "active" : ""} onClick={() => { setActiveCollection(collection); setWishlistOnly(false); }}>{collection}</button>)}<button className={wishlistOnly ? "active" : ""} onClick={() => setWishlistOnly((value) => !value)}>♡ SAVED ({wishlist.length})</button></div><label className="search-box"><span>⌕</span><input ref={searchInputRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search the store" aria-label="Search products" /></label></div>
         <div className="catalog-caption"><span>{visibleProducts.length} SAMPLE LISTINGS</span><span>{activeGroup === "All" ? "MEN · WOMEN · KIDS" : `${activeGroup.toUpperCase()} EDIT`} · PRICES, OPTIONS & STOCK TO CONFIRM</span></div>
-        {visibleProducts.length ? <div className="product-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} onAdd={addToBag} onWishlist={toggleWishlist} wishlisted={wishlist.includes(product.id)} onSizeGuide={setSizeGuide} />)}</div> : <p className="empty-results">{wishlistOnly ? "No saved pieces yet. Tap ♡ on a product to keep it here." : "No pieces match that search yet. Try another name or category."}</p>}
+        {visibleProducts.length ? <div className="product-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} onAdd={addToBag} onWishlist={toggleWishlist} wishlisted={wishlist.includes(product.id)} onSizeGuide={setSizeGuide} onOpenDetails={setSelectedProduct} />)}</div> : <p className="empty-results">{wishlistOnly ? "No saved pieces yet. Tap ♡ on a product to keep it here." : "No pieces match that search yet. Try another name or category."}</p>}
       </section>
 
       <section className="look-section" id="style-ideas"><div className="help-section-heading"><p className="eyebrow">STYLE IT YOUR WAY</p><h2>Complete the look.</h2><p>Pick a piece, then add a matching favourite from the sample catalog.</p></div><div className="look-grid">{[["Street layers", "m-tee", "m-jacket"], ["Weekend easy", "w-tee", "w-denim"], ["Little occasion", "k-shirt", "e-dress"]].map(([title, firstId, secondId]) => { const first = products.find((item) => item.id === firstId)!; const second = products.find((item) => item.id === secondId)!; return <article className="look-card" key={title}><div><span>THE STYLE NOTE</span><h3>{title}</h3><p>{first.name} + {second.name}</p></div><button onClick={() => { addToBag(first, previewVariant(first).size, previewVariant(first).color); addToBag(second, previewVariant(second).size, previewVariant(second).color); }}>ADD BOTH · {money(sellingPrice(first) + sellingPrice(second))} ↗</button></article>; })}</div></section>
@@ -456,6 +489,7 @@ export default function Home() {
 
       {sizeGuide && <div className="guide-backdrop" onClick={() => setSizeGuide(null)}><section className="guide-modal" role="dialog" aria-modal="true" aria-labelledby="size-guide-title" onClick={(event) => event.stopPropagation()}><button className="close-drawer guide-close" aria-label="Close size guide" onClick={() => setSizeGuide(null)}>×</button><p className="eyebrow">A BETTER FIT STARTS HERE</p><h2 id="size-guide-title">{sizeGuide} size guide</h2><p>Sample guide only. Always compare with the supplier’s confirmed measurements before buying.</p>{sizeGuide === "Kids" ? <div className="guide-table"><b>Age</b><b>Height (cm)</b><b>Chest (cm)</b>{[["2–3Y","92–98","52–54"],["4–5Y","104–110","56–58"],["6–7Y","116–122","60–64"],["8–9Y","128–134","66–70"],["10–11Y","140–146","72–76"],["12–13Y","152–158","78–82"]].map((row) => row.map((cell, i) => <span key={`${row[0]}-${i}`}>{cell}</span>))}</div> : <div className="guide-table"><b>Size</b><b>Chest (in)</b><b>Waist (in)</b>{(sizeGuide === "Women" ? [["XS","30–32","24–26"],["S","32–34","26–28"],["M","34–36","28–30"],["L","36–39","30–33"],["XL","39–42","33–36"],["XXL","42–45","36–39"]] : [["S","35–37","29–31"],["M","38–40","32–34"],["L","41–43","35–37"],["XL","44–46","38–40"],["XXL","47–49","41–43"],["3XL","50–52","44–46"]]).map((row) => row.map((cell, i) => <span key={`${row[0]}-${i}`}>{cell}</span>))}</div>}<p className="guide-tip">Measure over light clothing. Keep the tape comfortably close, not tight. For kids, use height and chest together. If between sizes, check the garment’s fit notes.</p></section></div>}
 
+      {selectedProduct && <ProductDetailsPanel product={selectedProduct} onClose={() => setSelectedProduct(null)} onAdd={addToBag} onSizeGuide={(group) => { setSizeGuide(group); setSelectedProduct(null); }} />}
       {(bagOpen || checkoutOpen || accountOpen || menuOpen) && <div className="drawer-backdrop" onClick={() => { setBagOpen(false); setCheckoutOpen(false); setAccountOpen(false); setMenuOpen(false); }} />}
       {menuOpen && <aside className="bag-drawer menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menu-panel-title"><div className="drawer-header"><div><p className="eyebrow">SONI CLOTHES / MENU</p><h2 id="menu-panel-title">Shop your way.</h2></div><button className="close-drawer" onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button></div><p className="menu-intro">Choose a department or collection to start browsing.</p><nav className="menu-links" aria-label="Store menu"><a href="#top" onClick={() => setMenuOpen(false)}>Home <span>↗</span></a><a href="#shop" onClick={resetShopFilters}>Shop all styles <span>↗</span></a><a href="#shop" onClick={() => showCollection("Men")}>Men <span>↗</span></a><a href="#shop" onClick={() => showCollection("Women")}>Women <span>↗</span></a><a href="#shop" onClick={() => showCollection("Kids")}>Kids <span>↗</span></a><a href="#shop" onClick={() => showCollection("All", "STREET")}>Street edit <span>↗</span></a><a href="#shop" onClick={() => showCollection("All", "PREMIUM")}>Premium edit <span>↗</span></a><a href="#about" onClick={() => setMenuOpen(false)}>About Soni Clothes <span>↗</span></a><a href="#faqs" onClick={() => setMenuOpen(false)}>FAQs & help <span>↗</span></a></nav><p className="menu-note">Browse the sample collection, save styles and build a guest shopping bag.</p></aside>}
       {bagOpen && <aside className="bag-drawer" aria-label="Shopping bag"><div className="drawer-header"><div><p className="eyebrow">YOUR PICKS</p><h2>Your bag <span>({cartCount})</span></h2></div><button className="close-drawer" onClick={() => setBagOpen(false)} aria-label="Close bag">×</button></div>
