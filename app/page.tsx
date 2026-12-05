@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 
 type Department = "Women" | "Men" | "Kids";
 type Product = { id: string; name: string; group: Department; detail: string; price: number; image: string; badge?: string; sizes?: string[]; colors?: string[] };
@@ -181,6 +181,8 @@ export default function Home() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [bagOpen, setBagOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountView, setAccountView] = useState<"login" | "register" | "recover">("login");
+  const [accountMessage, setAccountMessage] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -301,7 +303,27 @@ export default function Home() {
     setBagOpen(false);
     setCheckoutOpen(false);
     setAccountOpen(true);
+    setAccountView("login");
+    setAccountMessage("");
     setMenuOpen(false);
+  }
+
+  function handleAccountSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (accountView === "register") {
+      const form = new FormData(event.currentTarget);
+      if (form.get("password") !== form.get("passwordConfirm")) {
+        setAccountMessage("Passwords do not match. Please check both fields.");
+        return;
+      }
+      setAccountMessage("Account creation is not connected yet. No account was created and your password was not saved.");
+      return;
+    }
+    if (accountView === "recover") {
+      setAccountMessage("Password reset is not connected yet, so no reset email was sent.");
+      return;
+    }
+    setAccountMessage("Secure sign-in is not connected yet. Your password was not saved.");
   }
 
   function moveHeroSlide(direction: number) {
@@ -432,7 +454,36 @@ export default function Home() {
       {bagOpen && <aside className="bag-drawer" aria-label="Shopping bag"><div className="drawer-header"><div><p className="eyebrow">YOUR PICKS</p><h2>Your bag <span>({cartCount})</span></h2></div><button className="close-drawer" onClick={() => setBagOpen(false)} aria-label="Close bag">×</button></div>
         {!cart.length ? <div className="bag-empty"><span>✳</span><p>Your bag is waiting for something good.</p><button className="button-dark" onClick={() => { setBagOpen(false); resetShopFilters(); document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" }); }}>EXPLORE THE STORE ↗</button></div> : <><div className="bag-items">{cart.map((item) => <article className="bag-item" key={`${item.product.id}-${item.size}-${item.color}`}><div className="bag-thumb">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={item.product.image} alt="" /></div><div className="bag-item-info"><h3>{item.product.name}</h3><p>{item.color} · Size {item.size} · {money(sellingPrice(item.product))}</p><div className="quantity-control"><button onClick={() => changeQuantity(item.product.id, item.size, item.color, -1)} aria-label="Remove one">−</button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.product.id, item.size, item.color, 1)} aria-label="Add one">+</button></div></div><strong>{money(sellingPrice(item.product) * item.quantity)}</strong></article>)}</div><div className="bag-summary"><p><span>Subtotal</span><strong>{money(subtotal)}</strong></p><small>Delivery options and payment will appear at checkout after the store is connected.</small><button className="button-dark" onClick={() => { setBagOpen(false); setCheckoutOpen(true); setOrderPreview(false); }}>CONTINUE TO CHECKOUT <span>↗</span></button></div></>}
       </aside>}
-      {accountOpen && <aside className="bag-drawer account-drawer" role="dialog" aria-modal="true" aria-labelledby="account-panel-title"><div className="drawer-header"><div><p className="eyebrow">SONI CLOTHES MEMBER SPACE</p><h2 id="account-panel-title">Your account</h2></div><button className="close-drawer" onClick={() => setAccountOpen(false)} aria-label="Close account panel">×</button></div><div className="account-intro"><span className="account-mark">SC</span><div><p className="eyebrow">FROSTORA / GUEST</p><h3>Welcome in.</h3></div></div><p className="account-note">Account sign-in and order history are not connected yet. You can still shop as a guest; saved pieces stay on this device.</p><div className="account-shortcuts"><button onClick={openWishlist}><span>Saved pieces</span><b>{wishlist.length.toString().padStart(2, "0")} <i>↗</i></b></button><button onClick={openBag}><span>Shopping bag</span><b>{cartCount.toString().padStart(2, "0")} <i>↗</i></b></button></div><p className="account-ready"><span /> GUEST SHOPPING IS READY</p></aside>}
+      {accountOpen && <aside className="bag-drawer account-drawer" role="dialog" aria-modal="true" aria-labelledby="account-panel-title">
+        <div className="drawer-header"><div><p className="eyebrow">SONI CLOTHES ACCOUNT</p><h2 id="account-panel-title">{accountView === "login" ? "Login" : accountView === "register" ? "Create account" : "Reset password"}</h2></div><button className="close-drawer" onClick={() => setAccountOpen(false)} aria-label="Close account panel">×</button></div>
+        <div className="account-auth">
+          {accountView === "login" && <form className="account-auth-form" onSubmit={handleAccountSubmit}>
+            <label>Email<input name="email" type="email" placeholder="Email" autoComplete="email" required /></label>
+            <label>Password<input name="password" type="password" placeholder="Password" autoComplete="current-password" required /></label>
+            <button className="button-dark account-auth-submit" type="submit">Login</button>
+            <button className="account-text-link" type="button" onClick={() => { setAccountView("recover"); setAccountMessage(""); }}>Forgot your password?</button>
+            <button className="button-dark account-create-button" type="button" onClick={() => { setAccountView("register"); setAccountMessage(""); }}>CREATE ACCOUNT</button>
+          </form>}
+          {accountView === "register" && <form className="account-auth-form" onSubmit={handleAccountSubmit}>
+            <label>Name<input name="name" type="text" autoComplete="name" placeholder="Your name" required /></label>
+            <label>Email<input name="email" type="email" autoComplete="email" placeholder="Email" required /></label>
+            <label>Password<input name="password" type="password" autoComplete="new-password" placeholder="At least 8 characters" minLength={8} required /></label>
+            <label>Confirm password<input name="passwordConfirm" type="password" autoComplete="new-password" placeholder="Confirm password" minLength={8} required /></label>
+            <button className="button-dark account-auth-submit" type="submit">CREATE ACCOUNT</button>
+            <button className="account-text-link" type="button" onClick={() => { setAccountView("login"); setAccountMessage(""); }}>← Back to Login</button>
+          </form>}
+          {accountView === "recover" && <form className="account-auth-form" onSubmit={handleAccountSubmit}>
+            <p className="account-flow-copy">Enter your account email and we’ll send a reset link once customer accounts are connected.</p>
+            <label>Email<input name="email" type="email" autoComplete="email" placeholder="Email" required /></label>
+            <button className="button-dark account-auth-submit" type="submit">SEND RESET LINK</button>
+            <button className="account-text-link" type="button" onClick={() => { setAccountView("login"); setAccountMessage(""); }}>← Back to Login</button>
+          </form>}
+          {accountMessage && <p className="account-auth-message" role="status">{accountMessage}</p>}
+          <p className="account-auth-disclaimer">Secure account sign-in is being set up. This form does not save or send your password.</p>
+          <div className="account-shortcuts"><button onClick={openWishlist}><span>Saved pieces</span><b>{wishlist.length.toString().padStart(2, "0")} <i>↗</i></b></button><button onClick={openBag}><span>Shopping bag</span><b>{cartCount.toString().padStart(2, "0")} <i>↗</i></b></button></div>
+          <p className="account-ready"><span /> GUEST SHOPPING IS READY</p>
+        </div>
+      </aside>}
       {checkoutOpen && <aside className="bag-drawer checkout-drawer" aria-label="Frostora checkout"><div className="drawer-header"><div><p className="eyebrow">FROSTORA CHECKOUT</p><h2>{orderPreview ? "Delivery preview." : "Almost yours."}</h2></div><button className="close-drawer" onClick={() => setCheckoutOpen(false)} aria-label="Close checkout">×</button></div>{orderPreview ? <div className="checkout-success"><span>✓</span><h3>Here’s how delivery updates will look.</h3><p>Sample timeline only. A real order, payment and tracking need connected Shopify and supplier accounts.</p><div className="delivery-timeline"><div className="current"><i>1</i><span><strong>Order placed</strong><small>After Shopify confirms payment</small></span></div><div><i>2</i><span><strong>Preparing your parcel</strong><small>Supplier confirms and packs the item</small></span></div><div><i>3</i><span><strong>On its way</strong><small>Tracking appears after dispatch</small></span></div><div><i>4</i><span><strong>Delivered</strong><small>Updated by the delivery partner</small></span></div></div><button className="button-dark" onClick={() => { setCheckoutOpen(false); setCart([]); }}>BACK TO THE STORE</button></div> : <div className="checkout-content"><p className="preview-notice">Your branded Frostora store is ready for this step. Once connected, Shopify checkout collects the delivery address and payment securely.</p><div className="checkout-lines">{cart.map((item) => <p key={`${item.product.id}-${item.size}-${item.color}`}><span>{item.quantity} × {item.product.name} · {item.color} · {item.size}</span><strong>{money(sellingPrice(item.product) * item.quantity)}</strong></p>)}</div><p className="checkout-total"><span>Estimated total</span><strong>{money(subtotal)}</strong></p>{checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}<button className="button-dark" disabled={!cart.length || checkoutBusy} onClick={startShopifyCheckout}>{checkoutBusy ? "CONNECTING…" : "CONTINUE TO SECURE CHECKOUT"} <span>↗</span></button><p className="checkout-footnote">Shopify connection and product variant IDs are not set up yet.</p><button className="delivery-preview-link" onClick={() => { setCheckoutError(""); setOrderPreview(true); }}>PREVIEW DELIVERY STATUS</button><button className="back-to-bag" onClick={() => { setCheckoutOpen(false); setBagOpen(true); }}>← BACK TO BAG</button></div>}</aside>}
       {notice && <div className="toast" role="status">✓ &nbsp; {notice}</div>}
     </main>

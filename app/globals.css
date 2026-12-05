@@ -501,6 +501,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .account-shortcuts button i { font-size: 15px; font-style: normal; }
 .account-ready { margin-top: auto; padding-top: 24px; display: flex; align-items: center; gap: 9px; color: #9f9b8e; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
 .account-ready span { width: 7px; height: 7px; border-radius: 50%; background: #c9a873; box-shadow: 0 0 0 4px #c9a8731c; }
+.account-auth { flex: 1; overflow-y: auto; padding-top: 24px; }
+.account-auth-form { display: flex; flex-direction: column; gap: 15px; }
+.account-auth-form label { display: grid; gap: 8px; color: #d7bc8b; font-size: 12px; }
+.account-auth-form input { width: 100%; min-height: 51px; padding: 0 14px; border: 1px solid #49473f; background: #12130f; color: #eee9df; font: inherit; font-size: 14px; }
+.account-auth-form input::placeholder { color: #817d73; }
+.account-auth-submit, .account-create-button { width: 100%; min-height: 51px; justify-content: center; }
+.account-text-link { align-self: center; padding: 4px 8px; border: 0; background: transparent; color: #d7bc8b; cursor: pointer; font-size: 13px; }
+.account-text-link:hover { color: #eee9df; }
+.account-flow-copy { margin: 0 0 4px; color: #b7afa2; font-size: 12px; line-height: 1.7; }
+.account-auth-message { margin: 18px 0 0; padding: 12px; border: 1px solid #766849; background: #24241e; color: #e9d8b9; font-size: 12px; line-height: 1.6; }
+.account-auth-disclaimer { margin: 15px 0 0; color: #99958a; font-size: 10px; line-height: 1.6; }
+.account-auth .account-shortcuts { margin-top: 24px; }
 .announcement { gap: 16px; }
 .announcement button { width: 22px; height: 22px; padding: 0; border: 0; background: transparent; color: #d7bc8b; cursor: pointer; font-size: 16px; line-height: 1; }
 .announcement > span { min-width: min(280px, 70vw); text-align: center; }
